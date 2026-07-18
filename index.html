@@ -70,14 +70,35 @@
     </div>
 
     <script>
-        // 🎯 THE ULTIMATE GSSOC 2026 POINT MAP
+        // 🎯 OFFICIAL GSSOC 2026 POINT MAP - Fixed to match GSSOC-Tracker reference
+        const DIFFICULTY_MAP = {
+            "level:beginner": 20,
+            "level:intermediate": 35,
+            "level:advanced": 55,
+            "level:critical": 80
+        };
+
+        const QUALITY_MAP = {
+            "quality:clean": 1.2,
+            "quality:exceptional": 1.5
+        };
+
         const TYPE_MAP = {
-            "type:bug": 10, "type:feature": 10, "type:docs": 5, "type:testing": 10,
-            "type:refactor": 10, "type:design": 10, "type:accessibility": 15, 
-            "type:performance": 15, "type:security": 15,
+            "type:bug": 10, 
+            "type:feature": 10, 
+            "type:docs": 5, 
+            "type:testing": 10,
+            "type:refactor": 10, 
+            "type:design": 10, 
+            "type:accessibility": 15, 
+            "type:performance": 15, 
+            "type:security": 20,
+            "type:devops": 15,
             // Custom / Extended Domains
-            "type:devops": 20, "type:cloud": 20, "type:ui/ux": 15, 
-            "type:web3": 20, "type:ml-ai": 20
+            "type:cloud": 20, 
+            "type:ui/ux": 15, 
+            "type:web3": 20, 
+            "type:ml-ai": 20
         };
 
         async function fetchData() {
@@ -102,7 +123,7 @@
                 data.items.forEach(pr => {
                     const labels = pr.labels.map(l => l.name.toLowerCase());
                     
-                    // 1. Blocking Labels (Score is 0)
+                    // 1. BLOCKING LABELS - Score is 0 points
                     if (labels.includes("gssoc:invalid") || labels.includes("gssoc:spam") || labels.includes("gssoc:ai-slop")) {
                         addRow(pr, labels, 0);
                         return; // Skip calculating
@@ -111,29 +132,33 @@
                     // 2. Base Points
                     let prScore = 50;
 
-                    // 3. Difficulty Points (Lowest label wins)
-                    let diffPts = [];
-                    if (labels.includes("level:beginner")) diffPts.push(10);
-                    if (labels.includes("level:intermediate")) diffPts.push(25);
-                    if (labels.includes("level:advanced")) diffPts.push(45);
-                    
-                    let diffScore = diffPts.length > 0 ? Math.min(...diffPts) : 20; // Default is 20
+                    // 3. DIFFICULTY - Pick the highest difficulty level found (not lowest!)
+                    let diffScore = 20; // Default when no level specified
+                    for (let [level, points] of Object.entries(DIFFICULTY_MAP)) {
+                        if (labels.includes(level)) {
+                            diffScore = Math.max(diffScore, points); // Take highest level
+                        }
+                    }
 
-                    // 4. Quality Multiplier (Lowest label wins)
-                    let qualMults = [];
-                    if (labels.includes("quality:clean")) qualMults.push(1.2);
-                    if (labels.includes("quality:exceptional")) qualMults.push(1.5);
-                    
-                    let multiplier = qualMults.length > 0 ? Math.min(...qualMults) : 1.0;
+                    // 4. QUALITY MULTIPLIER - Apply the highest quality multiplier if present
+                    let multiplier = 1.0; // Default no multiplier
+                    for (let [quality, mult] of Object.entries(QUALITY_MAP)) {
+                        if (labels.includes(quality)) {
+                            multiplier = Math.max(multiplier, mult); // Take highest multiplier
+                        }
+                    }
 
-                    // 5. Type Bonuses (Cumulative)
+                    // 5. TYPE BONUSES - Cumulative (add all matching type bonuses)
                     let typeScore = 0;
                     labels.forEach(l => {
                         if (TYPE_MAP[l]) typeScore += TYPE_MAP[l];
                     });
 
-                    // 6. Final PR Math (Capped at 175)
+                    // 6. FINAL PR SCORE CALCULATION
+                    // Formula: 50 + (difficulty × quality_multiplier) + type_bonus
                     let finalPrScore = 50 + (diffScore * multiplier) + typeScore;
+                    
+                    // 7. HARD CAP AT 175 POINTS PER PR
                     if (finalPrScore > 175) finalPrScore = 175;
 
                     totalPoints += finalPrScore;
@@ -142,7 +167,7 @@
                     addRow(pr, labels, finalPrScore);
                 });
 
-                // 7. First PR Bonus (+25 pts to total)
+                // 8. FIRST PR BONUS - Awarded once if user has at least one approved PR
                 let firstPrBonus = validPrCount > 0 ? 25 : 0;
                 totalPoints += firstPrBonus;
 
