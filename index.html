@@ -32,22 +32,137 @@
         </div>
 
         <!-- Metrics Dashboard -->
-        <div id="metrics" class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8 hidden">
+        <div id="metrics" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 hidden">
             <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 text-center">
                 <p class="text-gray-400 text-sm">Total Points</p>
                 <p class="text-4xl font-bold text-orange-400 mt-2" id="totalPoints">0</p>
+                <p class="text-xs text-gray-500 mt-1">Out of 175 max per PR</p>
             </div>
             <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 text-center">
                 <p class="text-gray-400 text-sm">Approved PRs</p>
-                <p class="text-4xl font-bold text-white mt-2" id="prCount">0</p>
+                <p class="text-4xl font-bold text-green-400 mt-2" id="prCount">0</p>
+                <p class="text-xs text-gray-500 mt-1">Merged & Labeled</p>
             </div>
             <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 text-center">
-                <p class="text-gray-400 text-sm">Avg Points / PR</p>
-                <p class="text-4xl font-bold text-white mt-2" id="avgPoints">0</p>
+                <p class="text-gray-400 text-sm">Predicted Rank</p>
+                <p class="text-4xl font-bold text-blue-400 mt-2" id="predictedRank">-</p>
+                <p class="text-xs text-gray-500 mt-1">Among 40K+ contributors</p>
             </div>
-            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 text-center">
-                <p class="text-gray-400 text-sm">First PR Bonus</p>
-                <p class="text-4xl font-bold text-green-400 mt-2" id="firstPrBonus">No</p>
+        </div>
+
+        <!-- Additional Stats Row -->
+        <div id="statsRow" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 hidden">
+            <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+                <p class="text-gray-400 text-xs uppercase">Avg Points/PR</p>
+                <p class="text-2xl font-bold text-white mt-1" id="avgPoints">0</p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+                <p class="text-gray-400 text-xs uppercase">First PR Bonus</p>
+                <p class="text-2xl font-bold" id="firstPrBonus"><span class="text-green-400">+25</span></p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+                <p class="text-gray-400 text-xs uppercase">Badge Tier</p>
+                <p class="text-2xl font-bold text-purple-400 mt-1" id="badgeTier">Contributor</p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+                <p class="text-gray-400 text-xs uppercase">Percentile</p>
+                <p class="text-2xl font-bold text-cyan-400 mt-1" id="percentile">-</p>
+            </div>
+        </div>
+
+        <!-- Badges & Achievements -->
+        <div id="badgesContainer" class="bg-gray-800 p-6 rounded-xl border border-gray-700 mb-8 hidden">
+            <p class="text-gray-300 font-semibold mb-4">🏆 Achievements Unlocked</p>
+            <div id="badgesList" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <!-- Badges injected via JS -->
+            </div>
+        </div>
+
+        <!-- Score Breakdown -->
+        <div id="breakdownContainer" class="bg-gray-800 p-6 rounded-xl border border-gray-700 mb-8 hidden">
+            <p class="text-gray-300 font-semibold mb-4">📊 Score Breakdown</p>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <div class="bg-gray-700 p-3 rounded">
+                    <p class="text-gray-400 text-sm">Base Points</p>
+                    <p class="text-lg font-bold text-orange-400" id="scoreBase">0</p>
+                </div>
+                <div class="bg-gray-700 p-3 rounded">
+                    <p class="text-gray-400 text-sm">Type Bonuses</p>
+                    <p class="text-lg font-bold text-blue-400" id="scoreType">0</p>
+                </div>
+                <div class="bg-gray-700 p-3 rounded">
+                    <p class="text-gray-400 text-sm">Difficulty Avg</p>
+                    <p class="text-lg font-bold text-green-400" id="scoreDiff">0</p>
+                </div>
+                <div class="bg-gray-700 p-3 rounded">
+                    <p class="text-gray-400 text-sm">Quality Applied</p>
+                    <p class="text-lg font-bold text-purple-400" id="scoreQuality">0%</p>
+                </div>
+                <div class="bg-gray-700 p-3 rounded">
+                    <p class="text-gray-400 text-sm">Contribution Streak</p>
+                    <p class="text-lg font-bold text-pink-400" id="streakDays">0 days</p>
+                </div>
+                <div class="bg-gray-700 p-3 rounded">
+                    <p class="text-gray-400 text-sm">Last Contribution</p>
+                    <p class="text-lg font-bold text-yellow-400" id="lastContrib">-</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Section -->
+        <div id="analyticsContainer" class="bg-gray-800 p-6 rounded-xl border border-gray-700 mb-8 hidden">
+            <p class="text-gray-300 font-semibold mb-4">📈 Analytics</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Difficulty Distribution -->
+                <div>
+                    <p class="text-sm text-gray-400 mb-3">Difficulty Distribution</p>
+                    <div class="space-y-2">
+                        <div id="diffBeginnerBar" class="flex items-center">
+                            <span class="text-xs w-20 text-gray-400">Beginner</span>
+                            <div class="flex-1 bg-gray-700 rounded h-2 mx-2"><div class="bg-green-500 h-2 rounded" style="width: 0%"></div></div>
+                            <span class="text-xs text-gray-400 w-8 text-right" id="diffBeginner">0</span>
+                        </div>
+                        <div id="diffIntermediateBar" class="flex items-center">
+                            <span class="text-xs w-20 text-gray-400">Intermediate</span>
+                            <div class="flex-1 bg-gray-700 rounded h-2 mx-2"><div class="bg-blue-500 h-2 rounded" style="width: 0%"></div></div>
+                            <span class="text-xs text-gray-400 w-8 text-right" id="diffIntermediate">0</span>
+                        </div>
+                        <div id="diffAdvancedBar" class="flex items-center">
+                            <span class="text-xs w-20 text-gray-400">Advanced</span>
+                            <div class="flex-1 bg-gray-700 rounded h-2 mx-2"><div class="bg-purple-500 h-2 rounded" style="width: 0%"></div></div>
+                            <span class="text-xs text-gray-400 w-8 text-right" id="diffAdvanced">0</span>
+                        </div>
+                        <div id="diffCriticalBar" class="flex items-center">
+                            <span class="text-xs w-20 text-gray-400">Critical</span>
+                            <div class="flex-1 bg-gray-700 rounded h-2 mx-2"><div class="bg-red-500 h-2 rounded" style="width: 0%"></div></div>
+                            <span class="text-xs text-gray-400 w-8 text-right" id="diffCritical">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Type Distribution -->
+                <div>
+                    <p class="text-sm text-gray-400 mb-3">PR Type Distribution</p>
+                    <div id="typeDistribution" class="space-y-2">
+                        <!-- Types injected via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quality & Status Summary -->
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6">
+                <div class="bg-gray-700 p-3 rounded">
+                    <p class="text-gray-400 text-sm">Quality Labels</p>
+                    <p class="text-lg font-bold text-purple-400" id="qualityCount">0</p>
+                </div>
+                <div class="bg-gray-700 p-3 rounded">
+                    <p class="text-gray-400 text-sm">Without Quality</p>
+                    <p class="text-lg font-bold text-gray-400" id="noQualityCount">0</p>
+                </div>
+                <div class="bg-gray-700 p-3 rounded">
+                    <p class="text-gray-400 text-sm">Quality Rate</p>
+                    <p class="text-lg font-bold text-green-400" id="qualityRate">0%</p>
+                </div>
             </div>
         </div>
 
@@ -66,6 +181,11 @@
                     <!-- Rows injected via JS -->
                 </tbody>
             </table>
+        </div>
+
+        <!-- Info Banner -->
+        <div class="bg-yellow-900 border border-yellow-700 text-yellow-100 p-4 rounded-lg mt-8 text-sm">
+            <p><strong>⚠️ Note:</strong> Rank prediction is estimated based on average contributor score distribution. Actual rank on official leaderboard may vary.</p>
         </div>
     </div>
 
@@ -101,6 +221,57 @@
             "type:ml-ai": 20
         };
 
+        // RANK PREDICTION ALGORITHM
+        // Based on GSSoC 2026 data distribution
+        function predictRank(totalPoints) {
+            // Estimated distribution: ~40,000 contributors
+            // Top performers follow power law
+            const TOTAL_CONTRIBUTORS = 40000;
+            
+            let percentile;
+            if (totalPoints >= 500) percentile = 95; // Top 5%
+            else if (totalPoints >= 300) percentile = 80;
+            else if (totalPoints >= 150) percentile = 50;
+            else if (totalPoints >= 75) percentile = 25;
+            else percentile = 10;
+            
+            const estimatedRank = Math.round(TOTAL_CONTRIBUTORS * (100 - percentile) / 100);
+            return { rank: estimatedRank, percentile: percentile };
+        }
+
+        // GET BADGE TIER BASED ON POINTS
+        function getBadgeTier(totalPoints) {
+            if (totalPoints >= 500) return { tier: "Trailblazer 🔥", color: "text-red-400" };
+            if (totalPoints >= 300) return { tier: "Expert 🚀", color: "text-orange-400" };
+            if (totalPoints >= 200) return { tier: "Adventurer 🎯", color: "text-blue-400" };
+            if (totalPoints >= 100) return { tier: "Explorer 🌟", color: "text-yellow-400" };
+            if (totalPoints >= 50) return { tier: "Contributor ⭐", color: "text-green-400" };
+            return { tier: "Participant 🤝", color: "text-gray-400" };
+        }
+
+        // GENERATE ACHIEVEMENTS
+        function getAchievements(stats) {
+            const achievements = [];
+            
+            if (stats.totalPoints >= 50) achievements.push({ icon: "🎖️", name: "First Step", desc: "50+ points" });
+            if (stats.totalPoints >= 100) achievements.push({ icon: "⭐", name: "Rising Star", desc: "100+ points" });
+            if (stats.totalPoints >= 250) achievements.push({ icon: "🚀", name: "Speedster", desc: "250+ points" });
+            if (stats.totalPoints >= 500) achievements.push({ icon: "👑", name: "Elite Coder", desc: "500+ points" });
+            
+            if (stats.prCount >= 5) achievements.push({ icon: "💪", name: "Consistent", desc: "5+ PRs" });
+            if (stats.prCount >= 15) achievements.push({ icon: "⚡", name: "Powerhouse", desc: "15+ PRs" });
+            
+            if (stats.qualityRate >= 75) achievements.push({ icon: "✨", name: "Quality Master", desc: "75%+ quality" });
+            if (stats.qualityRate === 100) achievements.push({ icon: "💎", name: "Perfect Form", desc: "100% quality" });
+            
+            if (stats.securityPRs >= 1) achievements.push({ icon: "🔐", name: "Security Hero", desc: "Security fix" });
+            if (stats.performancePRs >= 1) achievements.push({ icon: "⚙️", name: "Optimizer", desc: "Performance" });
+            
+            if (stats.avgPoints >= 120) achievements.push({ icon: "📊", name: "High Scorer", desc: "120+ avg pts" });
+            
+            return achievements.slice(0, 8); // Max 8 achievements
+        }
+
         async function fetchData() {
             const username = document.getElementById('username').value.trim();
             if (!username) return;
@@ -108,7 +279,11 @@
             // UI Reset
             document.getElementById('status').classList.remove('hidden');
             document.getElementById('metrics').classList.add('hidden');
+            document.getElementById('statsRow').classList.add('hidden');
             document.getElementById('tableContainer').classList.add('hidden');
+            document.getElementById('analyticsContainer').classList.add('hidden');
+            document.getElementById('breakdownContainer').classList.add('hidden');
+            document.getElementById('badgesContainer').classList.add('hidden');
             document.getElementById('prTableBody').innerHTML = '';
 
             const url = `https://api.github.com/search/issues?q=author:${username}+type:pr+is:merged+label:gssoc:approved+created:>=2026-05-01`;
@@ -119,9 +294,21 @@
                 
                 let totalPoints = 0;
                 let validPrCount = 0;
+                let scoreBase = 0;
+                let scoreType = 0;
+                let scoreDiffTotal = 0;
+                let qualityCount = 0;
+                let securityPRs = 0;
+                let performancePRs = 0;
+                
+                // Analytics tracking
+                const diffCount = { beginner: 0, intermediate: 0, advanced: 0, critical: 0 };
+                const typeCount = {};
+                const prDates = [];
 
                 data.items.forEach(pr => {
                     const labels = pr.labels.map(l => l.name.toLowerCase());
+                    prDates.push(new Date(pr.closed_at));
                     
                     // 1. BLOCKING LABELS - Score is 0 points
                     if (labels.includes("gssoc:invalid") || labels.includes("gssoc:spam") || labels.includes("gssoc:ai-slop")) {
@@ -131,34 +318,44 @@
 
                     // 2. Base Points
                     let prScore = 50;
+                    scoreBase += 50;
 
-                    // 3. DIFFICULTY - Pick the highest difficulty level found (not lowest!)
-                    let diffScore = 20; // Default when no level specified
+                    // 3. DIFFICULTY
+                    let diffScore = 20;
                     for (let [level, points] of Object.entries(DIFFICULTY_MAP)) {
                         if (labels.includes(level)) {
-                            diffScore = Math.max(diffScore, points); // Take highest level
+                            diffScore = Math.max(diffScore, points);
+                            if (level === "level:beginner") diffCount.beginner++;
+                            else if (level === "level:intermediate") diffCount.intermediate++;
+                            else if (level === "level:advanced") diffCount.advanced++;
+                            else if (level === "level:critical") diffCount.critical++;
                         }
                     }
+                    scoreDiffTotal += diffScore;
 
-                    // 4. QUALITY MULTIPLIER - Apply the highest quality multiplier if present
-                    let multiplier = 1.0; // Default no multiplier
+                    // 4. QUALITY MULTIPLIER
+                    let multiplier = 1.0;
                     for (let [quality, mult] of Object.entries(QUALITY_MAP)) {
                         if (labels.includes(quality)) {
-                            multiplier = Math.max(multiplier, mult); // Take highest multiplier
+                            multiplier = Math.max(multiplier, mult);
+                            qualityCount++;
                         }
                     }
 
-                    // 5. TYPE BONUSES - Cumulative (add all matching type bonuses)
+                    // 5. TYPE BONUSES
                     let typeScore = 0;
                     labels.forEach(l => {
-                        if (TYPE_MAP[l]) typeScore += TYPE_MAP[l];
+                        if (TYPE_MAP[l]) {
+                            typeScore += TYPE_MAP[l];
+                            typeCount[l] = (typeCount[l] || 0) + 1;
+                            if (l === "type:security") securityPRs++;
+                            if (l === "type:performance") performancePRs++;
+                        }
                     });
+                    scoreType += typeScore;
 
-                    // 6. FINAL PR SCORE CALCULATION
-                    // Formula: 50 + (difficulty × quality_multiplier) + type_bonus
+                    // 6. FINAL PR SCORE
                     let finalPrScore = 50 + (diffScore * multiplier) + typeScore;
-                    
-                    // 7. HARD CAP AT 175 POINTS PER PR
                     if (finalPrScore > 175) finalPrScore = 175;
 
                     totalPoints += finalPrScore;
@@ -167,18 +364,109 @@
                     addRow(pr, labels, finalPrScore);
                 });
 
-                // 8. FIRST PR BONUS - Awarded once if user has at least one approved PR
+                // 8. FIRST PR BONUS
                 let firstPrBonus = validPrCount > 0 ? 25 : 0;
                 totalPoints += firstPrBonus;
 
-                // Update UI Metrics
+                // ANALYTICS CALCULATIONS
+                const avgPoints = validPrCount > 0 ? totalPoints / validPrCount : 0;
+                const qualityRate = validPrCount > 0 ? (qualityCount / validPrCount * 100) : 0;
+                const avgDiff = validPrCount > 0 ? (scoreDiffTotal / validPrCount).toFixed(1) : 0;
+                
+                // Streak calculation
+                let streak = 0;
+                if (prDates.length > 0) {
+                    prDates.sort((a, b) => b - a);
+                    const today = new Date();
+                    let currentDate = new Date(prDates[0]);
+                    
+                    for (let i = 0; i < prDates.length; i++) {
+                        const daysDiff = Math.floor((currentDate - prDates[i]) / (1000 * 60 * 60 * 24));
+                        if (daysDiff <= i * 7) streak++;
+                        else break;
+                    }
+                }
+
+                // Rank prediction
+                const rankData = predictRank(totalPoints);
+                const badgeData = getBadgeTier(totalPoints);
+                const achievements = getAchievements({
+                    totalPoints,
+                    prCount: validPrCount,
+                    qualityRate,
+                    avgPoints,
+                    securityPRs,
+                    performancePRs
+                });
+
+                // Update Main Metrics
                 document.getElementById('totalPoints').innerText = totalPoints;
                 document.getElementById('prCount').innerText = validPrCount;
-                document.getElementById('avgPoints').innerText = validPrCount > 0 ? (totalPoints / validPrCount).toFixed(1) : 0;
+                document.getElementById('predictedRank').innerText = rankData.rank.toLocaleString();
+                document.getElementById('avgPoints').innerText = avgPoints.toFixed(1);
                 document.getElementById('firstPrBonus').innerText = firstPrBonus > 0 ? "+25" : "No";
+                document.getElementById('badgeTier').innerText = badgeData.tier;
+                document.getElementById('percentile').innerText = rankData.percentile + "th";
 
+                // Update Breakdown
+                document.getElementById('scoreBase').innerText = scoreBase;
+                document.getElementById('scoreType').innerText = scoreType;
+                document.getElementById('scoreDiff').innerText = avgDiff;
+                document.getElementById('scoreQuality').innerText = qualityRate.toFixed(0) + "%";
+                document.getElementById('streakDays').innerText = streak + " days";
+                document.getElementById('lastContrib').innerText = prDates.length > 0 ? 
+                    new Date(prDates[0]).toLocaleDateString() : '-';
+
+                // Update Analytics - Difficulty
+                const totalDiff = Object.values(diffCount).reduce((a, b) => a + b, 0);
+                document.getElementById('diffBeginner').innerText = diffCount.beginner;
+                document.getElementById('diffIntermediate').innerText = diffCount.intermediate;
+                document.getElementById('diffAdvanced').innerText = diffCount.advanced;
+                document.getElementById('diffCritical').innerText = diffCount.critical;
+                
+                if (totalDiff > 0) {
+                    document.querySelector('#diffBeginnerBar > div:nth-child(2) > div').style.width = 
+                        (diffCount.beginner / totalDiff * 100) + '%';
+                    document.querySelector('#diffIntermediateBar > div:nth-child(2) > div').style.width = 
+                        (diffCount.intermediate / totalDiff * 100) + '%';
+                    document.querySelector('#diffAdvancedBar > div:nth-child(2) > div').style.width = 
+                        (diffCount.advanced / totalDiff * 100) + '%';
+                    document.querySelector('#diffCriticalBar > div:nth-child(2) > div').style.width = 
+                        (diffCount.critical / totalDiff * 100) + '%';
+                }
+
+                // Update Type Distribution
+                const typeDistHTML = Object.entries(typeCount)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 5)
+                    .map(([type, count]) => {
+                        const label = type.replace('type:', '').replace('quality:', '');
+                        return `<div class="text-xs text-gray-400">${label}: <span class="text-cyan-400 font-bold">${count}</span></div>`;
+                    }).join('');
+                document.getElementById('typeDistribution').innerHTML = typeDistHTML;
+
+                // Quality stats
+                document.getElementById('qualityCount').innerText = qualityCount;
+                document.getElementById('noQualityCount').innerText = validPrCount - qualityCount;
+                document.getElementById('qualityRate').innerText = qualityRate.toFixed(0) + "%";
+
+                // Badges
+                const badgesHTML = achievements.map(a => `
+                    <div class="bg-gray-700 p-3 rounded text-center">
+                        <p class="text-2xl">${a.icon}</p>
+                        <p class="text-xs font-semibold text-gray-300">${a.name}</p>
+                        <p class="text-xs text-gray-500">${a.desc}</p>
+                    </div>
+                `).join('');
+                document.getElementById('badgesList').innerHTML = badgesHTML;
+
+                // Show all sections
                 document.getElementById('status').classList.add('hidden');
                 document.getElementById('metrics').classList.remove('hidden');
+                document.getElementById('statsRow').classList.remove('hidden');
+                document.getElementById('breakdownContainer').classList.remove('hidden');
+                document.getElementById('analyticsContainer').classList.remove('hidden');
+                if (achievements.length > 0) document.getElementById('badgesContainer').classList.remove('hidden');
                 if (data.items.length > 0) document.getElementById('tableContainer').classList.remove('hidden');
 
             } catch (error) {
