@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GSSoC 2026 Ultimate Tracker</title>
+    <!-- Using Tailwind CSS for quick, beautiful styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen p-8 font-sans">
+
+    <div class="max-w-5xl mx-auto">
+        <header class="mb-8 border-b border-gray-700 pb-6">
+            <h1 class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-pink-500">
+                🚀 GSSoC 2026 Ultimate Tracker
+            </h1>
+            <p class="text-gray-400 mt-2">Live calculation mapping all domains, quality multipliers, and the 2026 175-pt hard cap.</p>
+        </header>
+
+        <!-- Input Section -->
+        <div class="bg-gray-800 p-6 rounded-xl shadow-lg mb-8">
+            <label class="block text-sm font-medium text-gray-400 mb-2">GitHub Username</label>
+            <div class="flex gap-4">
+                <input type="text" id="username" placeholder="e.g. octocat" 
+                    class="flex-1 bg-gray-700 text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500">
+                <button onclick="fetchData()" 
+                    class="bg-orange-500 hover:bg-orange-600 text-white font-semibold px-6 py-2 rounded-lg transition">
+                    Track Live Points
+                </button>
+            </div>
+            <p id="status" class="text-sm text-yellow-400 mt-3 hidden">Querying GitHub API...</p>
+        </div>
+
+        <!-- Metrics Dashboard -->
+        <div id="metrics" class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8 hidden">
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 text-center">
+                <p class="text-gray-400 text-sm">Total Points</p>
+                <p class="text-4xl font-bold text-orange-400 mt-2" id="totalPoints">0</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 text-center">
+                <p class="text-gray-400 text-sm">Approved PRs</p>
+                <p class="text-4xl font-bold text-white mt-2" id="prCount">0</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 text-center">
+                <p class="text-gray-400 text-sm">Avg Points / PR</p>
+                <p class="text-4xl font-bold text-white mt-2" id="avgPoints">0</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 text-center">
+                <p class="text-gray-400 text-sm">First PR Bonus</p>
+                <p class="text-4xl font-bold text-green-400 mt-2" id="firstPrBonus">No</p>
+            </div>
+        </div>
+
+        <!-- PR Table -->
+        <div id="tableContainer" class="bg-gray-800 rounded-xl overflow-hidden hidden shadow-lg border border-gray-700">
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-gray-700">
+                    <tr>
+                        <th class="py-3 px-4 text-sm font-semibold text-gray-300">PR Title</th>
+                        <th class="py-3 px-4 text-sm font-semibold text-gray-300">Labels</th>
+                        <th class="py-3 px-4 text-sm font-semibold text-gray-300">Date</th>
+                        <th class="py-3 px-4 text-sm font-semibold text-orange-400 text-right">Points</th>
+                    </tr>
+                </thead>
+                <tbody id="prTableBody" class="divide-y divide-gray-700">
+                    <!-- Rows injected via JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // 🎯 THE ULTIMATE GSSOC 2026 POINT MAP
+        const TYPE_MAP = {
+            "type:bug": 10, "type:feature": 10, "type:docs": 5, "type:testing": 10,
+            "type:refactor": 10, "type:design": 10, "type:accessibility": 15, 
+            "type:performance": 15, "type:security": 15,
+            // Custom / Extended Domains
+            "type:devops": 20, "type:cloud": 20, "type:ui/ux": 15, 
+            "type:web3": 20, "type:ml-ai": 20
+        };
+
+        async function fetchData() {
+            const username = document.getElementById('username').value.trim();
+            if (!username) return;
+
+            // UI Reset
+            document.getElementById('status').classList.remove('hidden');
+            document.getElementById('metrics').classList.add('hidden');
+            document.getElementById('tableContainer').classList.add('hidden');
+            document.getElementById('prTableBody').innerHTML = '';
+
+            const url = `https://api.github.com/search/issues?q=author:${username}+type:pr+is:merged+label:gssoc:approved+created:>=2026-05-01`;
+            
+            try {
+                const response = await fetch(url, { headers: { "Accept": "application/vnd.github.v3+json" } });
+                const data = await response.json();
+                
+                let totalPoints = 0;
+                let validPrCount = 0;
+
+                data.items.forEach(pr => {
+                    const labels = pr.labels.map(l => l.name.toLowerCase());
+                    
+                    // 1. Blocking Labels (Score is 0)
+                    if (labels.includes("gssoc:invalid") || labels.includes("gssoc:spam") || labels.includes("gssoc:ai-slop")) {
+                        addRow(pr, labels, 0);
+                        return; // Skip calculating
+                    }
+
+                    // 2. Base Points
+                    let prScore = 50;
+
+                    // 3. Difficulty Points (Lowest label wins)
+                    let diffPts = [];
+                    if (labels.includes("level:beginner")) diffPts.push(10);
+                    if (labels.includes("level:intermediate")) diffPts.push(25);
+                    if (labels.includes("level:advanced")) diffPts.push(45);
+                    
+                    let diffScore = diffPts.length > 0 ? Math.min(...diffPts) : 20; // Default is 20
+
+                    // 4. Quality Multiplier (Lowest label wins)
+                    let qualMults = [];
+                    if (labels.includes("quality:clean")) qualMults.push(1.2);
+                    if (labels.includes("quality:exceptional")) qualMults.push(1.5);
+                    
+                    let multiplier = qualMults.length > 0 ? Math.min(...qualMults) : 1.0;
+
+                    // 5. Type Bonuses (Cumulative)
+                    let typeScore = 0;
+                    labels.forEach(l => {
+                        if (TYPE_MAP[l]) typeScore += TYPE_MAP[l];
+                    });
+
+                    // 6. Final PR Math (Capped at 175)
+                    let finalPrScore = 50 + (diffScore * multiplier) + typeScore;
+                    if (finalPrScore > 175) finalPrScore = 175;
+
+                    totalPoints += finalPrScore;
+                    validPrCount++;
+
+                    addRow(pr, labels, finalPrScore);
+                });
+
+                // 7. First PR Bonus (+25 pts to total)
+                let firstPrBonus = validPrCount > 0 ? 25 : 0;
+                totalPoints += firstPrBonus;
+
+                // Update UI Metrics
+                document.getElementById('totalPoints').innerText = totalPoints;
+                document.getElementById('prCount').innerText = validPrCount;
+                document.getElementById('avgPoints').innerText = validPrCount > 0 ? (totalPoints / validPrCount).toFixed(1) : 0;
+                document.getElementById('firstPrBonus').innerText = firstPrBonus > 0 ? "+25" : "No";
+
+                document.getElementById('status').classList.add('hidden');
+                document.getElementById('metrics').classList.remove('hidden');
+                if (data.items.length > 0) document.getElementById('tableContainer').classList.remove('hidden');
+
+            } catch (error) {
+                document.getElementById('status').innerText = "Error fetching data. Check console.";
+                console.error(error);
+            }
+        }
+
+        function addRow(pr, labels, score) {
+            const tr = document.createElement('tr');
+            tr.className = "hover:bg-gray-700 transition";
+            
+            // Format labels into nice spans
+            const labelHtml = labels.map(l => 
+                `<span class="inline-block bg-gray-600 text-xs px-2 py-1 rounded-full mr-1 mb-1">${l}</span>`
+            ).join('');
+
+            tr.innerHTML = `
+                <td class="py-3 px-4 border-t border-gray-700">
+                    <a href="${pr.html_url}" target="_blank" class="text-blue-400 hover:underline font-medium">${pr.title}</a>
+                    <div class="text-xs text-gray-500 mt-1">${pr.repository_url.split('/').pop()}</div>
+                </td>
+                <td class="py-3 px-4 border-t border-gray-700 max-w-xs">${labelHtml}</td>
+                <td class="py-3 px-4 border-t border-gray-700 text-sm text-gray-400">${pr.closed_at.substring(0,10)}</td>
+                <td class="py-3 px-4 border-t border-gray-700 text-right font-bold text-orange-400">${score.toFixed(1)}</td>
+            `;
+            document.getElementById('prTableBody').appendChild(tr);
+        }
+    </script>
+</body>
+</html>
