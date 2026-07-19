@@ -130,22 +130,31 @@
         
         try {
             const response = await fetch('/api/update-data', { method: 'POST' });
+            
+            // SECURITY SHIELD: Check if Vercel crashed and sent HTML instead of JSON
+            const contentType = response.headers.get("content-type");
+            if (!contentType || !contentType.includes("application/json")) {
+                throw new Error("Vercel returned a fatal HTML error. Please check Vercel dashboard logs.");
+            }
+            
             const data = await response.json();
             
             if (data.success) {
                 // Update metrics
                 document.getElementById('totalPoints').textContent = data.user.total_points;
                 document.getElementById('prCount').textContent = data.user.pr_count;
-                document.getElementById('predictedRank').textContent = data.user.predicted_rank;
+                document.getElementById('predictedRank').textContent = data.user.predicted_rank || '-';
                 document.getElementById('badgeTier').textContent = data.user.badge_tier;
-                document.getElementById('avgPoints').textContent = 
-                    (data.user.total_points / data.user.pr_count).toFixed(1);
-                document.getElementById('qualityRate').textContent = 
-                    Math.round(data.user.quality_rate);
-                document.getElementById('percentile').textContent = data.user.percentile + 'th';
+                
+                // Safe math calculation
+                const avg = data.user.pr_count > 0 ? (data.user.total_points / data.user.pr_count).toFixed(1) : 0;
+                document.getElementById('avgPoints').textContent = avg;
+                
+                document.getElementById('qualityRate').textContent = Math.round(data.user.quality_rate) + '%';
+                document.getElementById('percentile').textContent = (data.user.percentile || '-') + 'th';
                 
                 // Show achievements
-                if (data.achievements.length > 0) {
+                if (data.achievements && data.achievements.length > 0) {
                     document.getElementById('achievements').innerHTML = 
                         data.achievements.map(a => `
                             <div class="text-center p-4 bg-green-900/20 border border-green-500 rounded-lg animate-bounce">
@@ -161,10 +170,11 @@
                 
                 alert('✅ Sync complete! ' + data.total_found + ' PRs found');
             } else {
-                alert('❌ Error: ' + data.error);
+                // This catches the clean JSON error we set up in app.py
+                alert('❌ Error: ' + (data.error || 'Unknown server error'));
             }
         } catch (error) {
-            alert('❌ Sync failed: ' + error);
+            alert('❌ Sync failed: ' + error.message);
         } finally {
             syncBtn.disabled = false;
             syncBtn.innerHTML = '<i class="fas fa-sync"></i> Sync PRs Now';
@@ -173,48 +183,60 @@
     });
     
     async function loadUserData() {
-        const response = await fetch('/api/user-data');
-        const data = await response.json();
-        
-        const html = data.prs.slice(0, 10).map(pr => `
-            <div class="bg-gray-800/30 p-4 rounded-lg border border-gray-700 hover:border-orange-500 transition">
-                <div class="flex justify-between items-start gap-4">
-                    <div class="flex-1">
-                        <a href="${pr.url}" target="_blank" class="text-orange-400 hover:underline font-semibold">
-                            ${pr.title}
-                        </a>
-                        <p class="text-xs text-gray-500 mt-1">${pr.repo_name}</p>
+        try {
+            const response = await fetch('/api/user-data');
+            if (!response.ok) return; // Fail silently if not logged in
+            
+            const data = await response.json();
+            
+            const html = data.prs.slice(0, 10).map(pr => `
+                <div class="bg-gray-800/30 p-4 rounded-lg border border-gray-700 hover:border-orange-500 transition">
+                    <div class="flex justify-between items-start gap-4">
+                        <div class="flex-1">
+                            <a href="${pr.url}" target="_blank" class="text-orange-400 hover:underline font-semibold">
+                                ${pr.title}
+                            </a>
+                            <p class="text-xs text-gray-500 mt-1">${pr.repo_name}</p>
+                        </div>
+                        <span class="bg-yellow-500/20 text-yellow-300 px-3 py-1 rounded-full text-sm font-bold shadow-lg shadow-yellow-500/20">
+                            ${pr.points} pts
+                        </span>
                     </div>
-                    <span class="bg-yellow-500/20 text-yellow-300 px-3 py-1 rounded-full text-sm font-bold">
-                        ${pr.points} pts
-                    </span>
+                    <div class="mt-2 flex gap-2 flex-wrap">
+                        ${pr.difficulty_level ? `<span class="text-xs bg-blue-500/20 text-blue-300 border border-blue-500/50 px-2 py-1 rounded shadow-sm">${pr.difficulty_level}</span>` : ''}
+                        ${pr.type_labels && pr.type_labels.length > 0 ? 
+                            pr.type_labels.slice(0, 2).map(t => `<span class="text-xs bg-purple-500/20 text-purple-300 border border-purple-500/50 px-2 py-1 rounded shadow-sm">${t}</span>`).join('') 
+                            : ''}
+                    </div>
                 </div>
-                <div class="mt-2 flex gap-2 flex-wrap">
-                    ${pr.difficulty_level ? `<span class="text-xs bg-blue-500/20 text-blue-300 px-2 py-1 rounded">${pr.difficulty_level}</span>` : ''}
-                    ${pr.type_labels && pr.type_labels.length > 0 ? 
-                        pr.type_labels.slice(0, 2).map(t => `<span class="text-xs bg-purple-500/20 text-purple-300 px-2 py-1 rounded">${t}</span>`).join('') 
-                        : ''}
-                </div>
-            </div>
-        `).join('');
-        
-        prList.innerHTML = html || '<p class="text-gray-500 text-center py-8">No PRs found</p>';
+            `).join('');
+            
+            prList.innerHTML = html || '<p class="text-gray-500 text-center py-8">No PRs found</p>';
+        } catch (e) {
+            console.error("Failed to load user data", e);
+        }
     }
     
     async function loadAlerts() {
-        const response = await fetch('/api/alerts');
-        const data = await response.json();
-        
-        if (data.alerts.length === 0) return;
-        
-        const html = data.alerts.map(alert => `
-            <div class="bg-${alert.type === 'score_change' ? 'green' : 'blue'}-900/20 border border-${alert.type === 'score_change' ? 'green' : 'blue'}-500 p-3 rounded-lg">
-                <p class="font-semibold text-sm">${alert.title}</p>
-                <p class="text-xs text-gray-400">${alert.message}</p>
-            </div>
-        `).join('');
-        
-        document.getElementById('alertsList').innerHTML = html;
+        try {
+            const response = await fetch('/api/alerts');
+            if (!response.ok) return;
+            
+            const data = await response.json();
+            
+            if (!data.alerts || data.alerts.length === 0) return;
+            
+            const html = data.alerts.map(alert => `
+                <div class="bg-${alert.type === 'score_change' ? 'green' : 'blue'}-900/20 border border-${alert.type === 'score_change' ? 'green' : 'blue'}-500 p-3 rounded-lg">
+                    <p class="font-semibold text-sm">${alert.title}</p>
+                    <p class="text-xs text-gray-400 mt-1">${alert.message}</p>
+                </div>
+            `).join('');
+            
+            document.getElementById('alertsList').innerHTML = html;
+        } catch (e) {
+            console.error("Failed to load alerts", e);
+        }
     }
     
     // Load on page load
