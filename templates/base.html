@@ -68,6 +68,10 @@
     </style>
     {% block extra_css %}{% endblock %}
 </head>
+<head>
+    <!-- ... other head tags ... -->
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+</head>
 <body class="bg-gradient-to-br from-gray-900 via-gray-800 to-black text-gray-100">
     
     <!-- Navigation -->
