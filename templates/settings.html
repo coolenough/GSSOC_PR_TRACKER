@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - GSSoC Tracker{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-8">
+    <h1 class="text-4xl font-bold gradient-text mb-8">⚙️ Settings</h1>
+    
+    <!-- Profile -->
+    <div class="glass rounded-xl p-6 mb-8">
+        <h2 class="text-2xl font-bold mb-6">👤 Profile</h2>
+        
+        <div class="flex items-center gap-6 mb-6">
+            <img src="{{ user.avatar_url }}" alt="Avatar" class="w-24 h-24 rounded-full border-2 border-orange-500">
+            <div>
+                <p class="text-gray-400 text-sm">GitHub Username</p>
+                <p class="text-2xl font-bold">{{ user.username }}</p>
+                <p class="text-gray-500 text-sm mt-1">Joined {{ user.created_at.strftime('%B %d, %Y') }}</p>
+            </div>
+        </div>
+        
+        <div class="bg-gray-800/30 p-4 rounded-lg">
+            <p class="text-gray-400 text-sm mb-1">Email Address</p>
+            <input type="email" id="email" value="{{ user.email }}" 
+                class="w-full bg-gray-800 border border-gray-700 rounded px-4 py-2">
+            <button onclick="saveEmail()" class="mt-3 bg-orange-600 hover:bg-orange-700 px-6 py-2 rounded-lg transition">
+                Save Email
+            </button>
+        </div>
+    </div>
+    
+    <!-- Alert Preferences -->
+    <div class="glass rounded-xl p-6 mb-8">
+        <h2 class="text-2xl font-bold mb-6">🔔 Alert Preferences</h2>
+        
+        <div class="space-y-6">
+            <!-- Enable/Disable -->
+            <div class="flex justify-between items-center">
+                <div>
+                    <p class="font-semibold">Enable Alerts</p>
+                    <p class="text-gray-400 text-sm">Get notified when your score changes</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="enableAlerts" {% if user.enable_alerts %}checked{% endif %} 
+                        onchange="updateSettings()" class="sr-only peer">
+                    <div class="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
+                </label>
+            </div>
+            
+            <!-- Frequency -->
+            <div>
+                <p class="font-semibold mb-3">Alert Frequency</p>
+                <div class="space-y-2">
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="radio" name="frequency" value="instant" {% if user.alert_frequency == 'instant' %}checked{% endif %} 
+                            onchange="updateSettings()" class="w-4 h-4">
+                        <div>
+                            <p class="font-semibold">Instant</p>
+                            <p class="text-gray-400 text-sm">Immediate notification</p>
+                        </div>
+                    </label>
+                    
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="radio" name="frequency" value="daily" {% if user.alert_frequency == 'daily' %}checked{% endif %} 
+                            onchange="updateSettings()" class="w-4 h-4">
+                        <div>
+                            <p class="font-semibold">Daily</p>
+                            <p class="text-gray-400 text-sm">Once per day</p>
+                        </div>
+                    </label>
+                    
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="radio" name="frequency" value="weekly" {% if user.alert_frequency == 'weekly' %}checked{% endif %} 
+                            onchange="updateSettings()" class="w-4 h-4">
+                        <div>
+                            <p class="font-semibold">Weekly</p>
+                            <p class="text-gray-400 text-sm">Once per week</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Alert History -->
+    <div class="glass rounded-xl p-6 mb-8">
+        <h2 class="text-2xl font-bold mb-6">📜 Recent Alerts</h2>
+        <div id="alertHistory" class="space-y-3">
+            <p class="text-gray-500 text-center py-4">Loading...</p>
+        </div>
+    </div>
+    
+    <!-- Sync History -->
+    <div class="glass rounded-xl p-6 mb-8">
+        <h2 class="text-2xl font-bold mb-6">🔄 Sync History</h2>
+        <div id="syncHistory" class="space-y-3 max-h-96 overflow-y-auto">
+            <p class="text-gray-500 text-center py-4">Loading...</p>
+        </div>
+    </div>
+    
+    <!-- Statistics -->
+    <div class="glass rounded-xl p-6 mb-8">
+        <h2 class="text-2xl font-bold mb-6">📊 Statistics</h2>
+        
+        <div class="grid md:grid-cols-2 gap-4">
+            <div class="bg-gray-800/30 p-4 rounded">
+                <p class="text-gray-400 text-sm">Total PRs Synced</p>
+                <p class="text-3xl font-bold" id="totalSynced">{{ user.total_prs_synced }}</p>
+            </div>
+            
+            <div class="bg-gray-800/30 p-4 rounded">
+                <p class="text-gray-400 text-sm">Last Sync</p>
+                <p class="text-lg font-bold" id="lastSync">
+                    {% if user.last_tracked %}
+                        {{ user.last_tracked.strftime('%Y-%m-%d %H:%M:%S') }}
+                    {% else %}
+                        Never
+                    {% endif %}
+                </p>
+            </div>
+            
+            <div class="bg-gray-800/30 p-4 rounded">
+                <p class="text-gray-400 text-sm">Account Created</p>
+                <p class="text-lg font-bold">{{ user.created_at.strftime('%Y-%m-%d') }}</p>
+            </div>
+            
+            <div class="bg-gray-800/30 p-4 rounded">
+                <p class="text-gray-400 text-sm">Last Updated</p>
+                <p class="text-lg font-bold">{{ user.updated_at.strftime('%Y-%m-%d %H:%M') }}</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Danger Zone -->
+    <div class="glass rounded-xl p-6 border-l-4 border-red-500">
+        <h2 class="text-2xl font-bold mb-6 text-red-400">⚠️ Danger Zone</h2>
+        
+        <div class="bg-red-900/20 border border-red-500 p-4 rounded-lg mb-4">
+            <p class="text-red-300">Logging out will clear your session. You can log back in with GitHub anytime.</p>
+        </div>
+        
+        <a href="/logout" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition inline-block">
+            <i class="fas fa-sign-out-alt"></i> Logout
+        </a>
+    </div>
+</div>
+
+<script>
+    async function updateSettings() {
+        const enableAlerts = document.getElementById('enableAlerts').checked;
+        const frequency = document.querySelector('input[name="frequency"]:checked').value;
+        
+        await fetch('/api/settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                enable_alerts: enableAlerts,
+                alert_frequency: frequency
+            })
+        });
+        
+        showNotification('Settings updated!');
+    }
+    
+    async function saveEmail() {
+        const email = document.getElementById('email').value;
+        
+        await fetch('/api/settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+        });
+        
+        showNotification('Email updated!');
+    }
+    
+    async function loadAlertHistory() {
+        const response = await fetch('/api/alerts');
+        const data = await response.json();
+        
+        if (data.alerts.length === 0) {
+            document.getElementById('alertHistory').innerHTML = '<p class="text-gray-500 text-center py-4">No alerts yet</p>';
+            return;
+        }
+        
+        const html = data.alerts.map(alert => `
+            <div class="bg-gray-800/30 p-4 rounded-lg border-l-4 border-${alert.email_sent ? 'green' : 'yellow'}-500">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="font-semibold">${alert.title}</p>
+                        <p class="text-sm text-gray-400 mt-1">${alert.message}</p>
+                        <p class="text-xs text-gray-500 mt-2">${new Date(alert.created_at).toLocaleString()}</p>
+                    </div>
+                    <span class="text-xs ${alert.email_sent ? 'bg-green-500/20 text-green-300' : 'bg-yellow-500/20 text-yellow-300'} px-2 py-1 rounded">
+                        ${alert.email_sent ? '✓ Sent' : '⏳ Pending'}
+                    </span>
+                </div>
+            </div>
+        `).join('');
+        
+        document.getElementById('alertHistory').innerHTML = html;
+    }
+    
+    async function loadSyncHistory() {
+        const response = await fetch('/sync-status');
+        const data = await response.json();
+        
+        if (data.logs.length === 0) {
+            document.getElementById('syncHistory').innerHTML = '<p class="text-gray-500 text-center py-4">No sync history</p>';
+            return;
+        }
+        
+        const html = data.logs.map(log => `
+            <div class="bg-gray-800/30 p-4 rounded-lg border-l-4 border-${log.status === 'success' ? 'green' : 'red'}-500">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="font-semibold flex items-center gap-2">
+                            <i class="fas fa-${log.status === 'success' ? 'check' : 'times'}-circle"></i>
+                            Sync ${log.status.charAt(0).toUpperCase() + log.status.slice(1)}
+                        </p>
+                        <div class="text-sm text-gray-400 mt-2 space-y-1">
+                            <p>📊 Found: ${log.total_prs_found} PRs</p>
+                            <p>✨ Added: ${log.new_prs_added} new</p>
+                            <p>📈 Points: ${log.points_changed > 0 ? '+' : ''}${log.points_changed}</p>
+                            <p>⚡ Rate Limit: ${log.rate_limit_remaining} remaining</p>
+                            <p>⏱️ Duration: ${log.sync_duration.toFixed(2)}s</p>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2">${new Date(log.created_at).toLocaleString()}</p>
+                    </div>
+                </div>
+                ${log.error_message ? `<p class="text-red-400 text-sm mt-2">Error: ${log.error_message}</p>` : ''}
+            </div>
+        `).join('');
+        
+        document.getElementById('syncHistory').innerHTML = html;
+    }
+    
+    function showNotification(message) {
+        const notification = document.createElement('div');
+        notification.innerHTML = `
+            <div class="fixed bottom-4 right-4 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg">
+                <i class="fas fa-check-circle"></i> ${message}
+            </div>
+        `;
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), 3000);
+    }
+    
+    // Load on page load
+    loadAlertHistory();
+    loadSyncHistory();
+</script>
+{% endblock %}

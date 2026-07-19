@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}GSSoC PR Tracker{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+        
+        * {
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #1f2937;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #4b5563;
+            border-radius: 4px;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #ff6b6b, #ff8787);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+        
+        .badge-animate {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-gradient-to-br from-gray-900 via-gray-800 to-black text-gray-100">
+    
+    <!-- Navigation -->
+    <nav class="glass fixed w-full top-0 z-50 border-b border-gray-700">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <a href="/" class="text-2xl font-bold gradient-text flex items-center gap-2">
+                <i class="fas fa-rocket"></i> GSSoC Tracker
+            </a>
+            
+            {% if g.user %}
+            <div class="flex items-center gap-6">
+                <a href="/dashboard" class="hover:text-orange-400 transition"><i class="fas fa-chart-line"></i> Dashboard</a>
+                <a href="/pr-validator" class="hover:text-orange-400 transition"><i class="fas fa-check-circle"></i> Validator</a>
+                <a href="/settings" class="hover:text-orange-400 transition"><i class="fas fa-cog"></i> Settings</a>
+                <div class="flex items-center gap-2">
+                    <img src="{{ g.user.avatar_url }}" alt="Avatar" class="w-8 h-8 rounded-full">
+                    <span class="text-sm">{{ g.user.username }}</span>
+                </div>
+                <a href="/logout" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg transition"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+            {% else %}
+            <a href="/login" class="bg-orange-600 hover:bg-orange-700 px-6 py-2 rounded-lg font-semibold transition">
+                <i class="fab fa-github"></i> Login with GitHub
+            </a>
+            {% endif %}
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <div class="pt-20">
+        {% block content %}{% endblock %}
+    </div>
+    
+    <!-- Footer -->
+    <footer class="bg-gray-900 border-t border-gray-700 mt-20 py-10">
+        <div class="max-w-7xl mx-auto px-4 text-center text-gray-400 text-sm">
+            <p>🚀 GSSoC PR Tracker v2.5 | Made with ❤️ for GSSoC 2026 | <a href="https://github.com" class="text-orange-400 hover:underline">GitHub</a></p>
+        </div>
+    </footer>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

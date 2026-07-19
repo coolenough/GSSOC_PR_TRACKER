@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - GSSoC PR Tracker{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-4xl font-bold gradient-text mb-2">Welcome, {{ user.username }}! 👋</h1>
+        <p class="text-gray-400">Track your GSSoC contributions and climb the leaderboard</p>
+    </div>
+    
+    <!-- Sync Button -->
+    <button id="syncBtn" class="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold py-3 px-8 rounded-lg mb-8 transition flex items-center gap-2">
+        <i class="fas fa-sync"></i> Sync PRs Now
+    </button>
+    
+    <!-- Loading -->
+    <div id="loading" class="hidden bg-blue-900/20 border border-blue-500 rounded-lg p-4 mb-8 flex items-center gap-3">
+        <i class="fas fa-spinner spinner text-2xl"></i>
+        <div>
+            <h3 class="font-semibold">Syncing your PRs...</h3>
+            <p class="text-sm text-gray-400" id="syncStatus">Fetching data from GitHub (This may take a moment...)</p>
+        </div>
+    </div>
+    
+    <!-- Main Stats Grid -->
+    <div class="grid md:grid-cols-4 gap-4 mb-8">
+        <!-- Total Points -->
+        <div class="glass rounded-xl p-6 card-hover">
+            <div class="flex justify-between items-start mb-2">
+                <i class="fas fa-star text-yellow-400 text-3xl"></i>
+                <span class="text-xs bg-yellow-500/20 text-yellow-300 px-2 py-1 rounded">Score</span>
+            </div>
+            <h3 class="text-gray-400 text-sm mb-1">Total Points</h3>
+            <p class="text-4xl font-bold" id="totalPoints">{{ user.total_points }}</p>
+            <p class="text-xs text-gray-500 mt-2">Out of 175 max per PR</p>
+        </div>
+        
+        <!-- Approved PRs -->
+        <div class="glass rounded-xl p-6 card-hover">
+            <div class="flex justify-between items-start mb-2">
+                <i class="fas fa-code-branch text-green-400 text-3xl"></i>
+                <span class="text-xs bg-green-500/20 text-green-300 px-2 py-1 rounded">Count</span>
+            </div>
+            <h3 class="text-gray-400 text-sm mb-1">Approved PRs</h3>
+            <p class="text-4xl font-bold" id="prCount">{{ user.pr_count }}</p>
+            <p class="text-xs text-gray-500 mt-2">Merged & Labeled</p>
+        </div>
+        
+        <!-- Predicted Rank -->
+        <div class="glass rounded-xl p-6 card-hover">
+            <div class="flex justify-between items-start mb-2">
+                <i class="fas fa-ranking-star text-purple-400 text-3xl"></i>
+                <span class="text-xs bg-purple-500/20 text-purple-300 px-2 py-1 rounded">Rank</span>
+            </div>
+            <h3 class="text-gray-400 text-sm mb-1">Predicted Rank</h3>
+            <p class="text-4xl font-bold" id="predictedRank">{{ user.predicted_rank or '-' }}</p>
+            <p class="text-xs text-gray-500 mt-2">Among 40K+ contributors</p>
+        </div>
+        
+        <!-- Badge Tier -->
+        <div class="glass rounded-xl p-6 card-hover">
+            <div class="flex justify-between items-start mb-2">
+                <i class="fas fa-medal text-orange-400 text-3xl"></i>
+                <span class="text-xs bg-orange-500/20 text-orange-300 px-2 py-1 rounded">Tier</span>
+            </div>
+            <h3 class="text-gray-400 text-sm mb-1">Badge Tier</h3>
+            <p class="text-2xl font-bold" id="badgeTier">{{ user.badge_tier }}</p>
+            <p class="text-xs text-gray-500 mt-2">Achievement Level</p>
+        </div>
+    </div>
+    
+    <!-- Secondary Stats -->
+    <div class="grid md:grid-cols-3 gap-4 mb-8">
+        <div class="glass rounded-xl p-6 text-center">
+            <p class="text-gray-400 text-sm mb-2">Average Points/PR</p>
+            <p class="text-3xl font-bold" id="avgPoints">{{ (user.total_points / user.pr_count)|round(1) if user.pr_count > 0 else 0 }}</p>
+        </div>
+        
+        <div class="glass rounded-xl p-6 text-center">
+            <p class="text-gray-400 text-sm mb-2">Quality Rate</p>
+            <p class="text-3xl font-bold" id="qualityRate">{{ (user.quality_rate)|round(0) }}%</p>
+        </div>
+        
+        <div class="glass rounded-xl p-6 text-center">
+            <p class="text-gray-400 text-sm mb-2">Percentile</p>
+            <p class="text-3xl font-bold" id="percentile">{{ user.percentile or '-' }}<span class="text-lg">th</span></p>
+        </div>
+    </div>
+    
+    <!-- Achievements -->
+    <div class="glass rounded-xl p-6 mb-8">
+        <h2 class="text-2xl font-bold mb-4">🏆 Achievements</h2>
+        <div id="achievements" class="grid md:grid-cols-4 gap-4">
+            <div class="text-center p-4 bg-gray-800/30 rounded-lg">
+                <p class="text-2xl mb-2">📊</p>
+                <p class="text-sm font-semibold">Analytics</p>
+                <p class="text-xs text-gray-500">View breakdown</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- PR History -->
+    <div class="glass rounded-xl p-6 mb-8">
+        <h2 class="text-2xl font-bold mb-4">📋 Recent PRs</h2>
+        <div id="prList" class="space-y-3 max-h-96 overflow-y-auto">
+            <p class="text-gray-500 text-center py-8">Click "Sync PRs Now" to load your contributions</p>
+        </div>
+    </div>
+    
+    <!-- Alerts -->
+    <div class="glass rounded-xl p-6">
+        <h2 class="text-2xl font-bold mb-4">🔔 Recent Alerts</h2>
+        <div id="alertsList" class="space-y-2 max-h-64 overflow-y-auto">
+            <p class="text-gray-500 text-center py-4">No alerts yet</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const syncBtn = document.getElementById('syncBtn');
+    const loading = document.getElementById('loading');
+    const prList = document.getElementById('prList');
+    
+    syncBtn.addEventListener('click', async () => {
+        syncBtn.disabled = true;
+        syncBtn.innerHTML = '<i class="fas fa-spinner spinner"></i> Syncing...';
+        loading.classList.remove('hidden');
+        
+        try {
+            const response = await fetch('/api/update-data', { method: 'POST' });
+            const data = await response.json();
+            
+            if (data.success) {
+                // Update metrics
+                document.getElementById('totalPoints').textContent = data.user.total_points;
+                document.getElementById('prCount').textContent = data.user.pr_count;
+                document.getElementById('predictedRank').textContent = data.user.predicted_rank;
+                document.getElementById('badgeTier').textContent = data.user.badge_tier;
+                document.getElementById('avgPoints').textContent = 
+                    (data.user.total_points / data.user.pr_count).toFixed(1);
+                document.getElementById('qualityRate').textContent = 
+                    Math.round(data.user.quality_rate);
+                document.getElementById('percentile').textContent = data.user.percentile + 'th';
+                
+                // Show achievements
+                if (data.achievements.length > 0) {
+                    document.getElementById('achievements').innerHTML = 
+                        data.achievements.map(a => `
+                            <div class="text-center p-4 bg-green-900/20 border border-green-500 rounded-lg animate-bounce">
+                                <p class="text-3xl mb-2">🎖️</p>
+                                <p class="text-sm font-semibold text-green-400">${a}</p>
+                            </div>
+                        `).join('');
+                }
+                
+                // Load PR list
+                loadUserData();
+                loadAlerts();
+                
+                alert('✅ Sync complete! ' + data.total_found + ' PRs found');
+            } else {
+                alert('❌ Error: ' + data.error);
+            }
+        } catch (error) {
+            alert('❌ Sync failed: ' + error);
+        } finally {
+            syncBtn.disabled = false;
+            syncBtn.innerHTML = '<i class="fas fa-sync"></i> Sync PRs Now';
+            loading.classList.add('hidden');
+        }
+    });
+    
+    async function loadUserData() {
+        const response = await fetch('/api/user-data');
+        const data = await response.json();
+        
+        const html = data.prs.slice(0, 10).map(pr => `
+            <div class="bg-gray-800/30 p-4 rounded-lg border border-gray-700 hover:border-orange-500 transition">
+                <div class="flex justify-between items-start gap-4">
+                    <div class="flex-1">
+                        <a href="${pr.url}" target="_blank" class="text-orange-400 hover:underline font-semibold">
+                            ${pr.title}
+                        </a>
+                        <p class="text-xs text-gray-500 mt-1">${pr.repo_name}</p>
+                    </div>
+                    <span class="bg-yellow-500/20 text-yellow-300 px-3 py-1 rounded-full text-sm font-bold">
+                        ${pr.points} pts
+                    </span>
+                </div>
+                <div class="mt-2 flex gap-2 flex-wrap">
+                    ${pr.difficulty_level ? `<span class="text-xs bg-blue-500/20 text-blue-300 px-2 py-1 rounded">${pr.difficulty_level}</span>` : ''}
+                    ${pr.type_labels && pr.type_labels.length > 0 ? 
+                        pr.type_labels.slice(0, 2).map(t => `<span class="text-xs bg-purple-500/20 text-purple-300 px-2 py-1 rounded">${t}</span>`).join('') 
+                        : ''}
+                </div>
+            </div>
+        `).join('');
+        
+        prList.innerHTML = html || '<p class="text-gray-500 text-center py-8">No PRs found</p>';
+    }
+    
+    async function loadAlerts() {
+        const response = await fetch('/api/alerts');
+        const data = await response.json();
+        
+        if (data.alerts.length === 0) return;
+        
+        const html = data.alerts.map(alert => `
+            <div class="bg-${alert.type === 'score_change' ? 'green' : 'blue'}-900/20 border border-${alert.type === 'score_change' ? 'green' : 'blue'}-500 p-3 rounded-lg">
+                <p class="font-semibold text-sm">${alert.title}</p>
+                <p class="text-xs text-gray-400">${alert.message}</p>
+            </div>
+        `).join('');
+        
+        document.getElementById('alertsList').innerHTML = html;
+    }
+    
+    // Load on page load
+    loadUserData();
+    loadAlerts();
+</script>
+{% endblock %}
