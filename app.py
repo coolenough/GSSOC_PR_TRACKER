@@ -1,11 +1,10 @@
 """
 GSSoC PR Tracker - Flask Application
-Enhanced with GitHub Auth, Data Tracking, PR Validator, Email Alerts, Rate Limiting, and Security Hardening
+Enhanced with GitHub Auth, Data Tracking, PR Validator, Email Alerts, Rate Limiting, and Vercel Serverless Hardening
 """
 
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for, g
 from flask_sqlalchemy import SQLAlchemy
-from flask_session import Session
 from authlib.integrations.flask_client import OAuth
 from functools import wraps
 from cryptography.fernet import Fernet
@@ -15,7 +14,6 @@ from datetime import datetime, timedelta
 import base64
 import math
 import time
-import threading
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
@@ -25,27 +23,30 @@ load_dotenv()
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'dev-secret-key-change-in-production')
-app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL', 'sqlite:///tracker.db')
-app.config['SESSION_TYPE'] = 'filesystem'
-app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
 
-# Security Hardening: Cookie configurations
+# Automatically adapt to Supabase Postgres URL or fall back to local SQLite for fallback safety
+database_url = os.getenv('DATABASE_URL')
+if database_url and database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql://", 1)
+app.config['SQLALCHEMY_DATABASE_URI'] = database_url or 'sqlite:///tracker.db'
+
+# Security Hardening: Cookie configurations (Perfect for stateless Vercel cookies)
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SECURE=os.getenv('FLASK_ENV') == 'production', # True in prod, False in dev
-    SESSION_COOKIE_SAMESITE='Lax'
+    SESSION_COOKIE_SECURE=True, # Enforced secure cookies for Vercel HTTPS
+    SESSION_COOKIE_SAMESITE='Lax',
+    PERMANENT_SESSION_LIFETIME=timedelta(days=30)
 )
 
 db = SQLAlchemy(app)
-Session(app)
+
+# NOTE: Local filesystem session engine removed so cookies are stored client-side securely.
 
 # ============================================================================
 # ENCRYPTION SETUP FOR TOKENS
 # ============================================================================
-# Use a specific 32-byte base64 ENCRYPTION_KEY from env, or derive one safely for dev
 _env_key = os.getenv('ENCRYPTION_KEY')
 if not _env_key:
-    # Fallback to pad/truncate the SECRET_KEY to 32 bytes and base64 encode it
     _raw = app.config['SECRET_KEY'].encode('utf-8')
     _padded = _raw.ljust(32, b'0')[:32]
     _env_key = base64.urlsafe_b64encode(_padded)
@@ -86,7 +87,7 @@ class User(db.Model):
     username = db.Column(db.String(120), unique=True, nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
     avatar_url = db.Column(db.String(255))
-    access_token = db.Column(db.Text) # Encrypted at rest
+    access_token = db.Column(db.Text) 
     total_points = db.Column(db.Integer, default=0)
     pr_count = db.Column(db.Integer, default=0)
     badge_tier = db.Column(db.String(50), default='Participant')
@@ -179,9 +180,8 @@ class SyncLog(db.Model):
     error_message = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-
 # ============================================================================
-# CONSTANTS
+# CONSTANTS & STRATEGIES
 # ============================================================================
 DIFFICULTY_MAP = {"level:beginner": 20, "level:intermediate": 35, "level:advanced": 55, "level:critical": 80}
 QUALITY_MAP = {"quality:clean": 1.2, "quality:exceptional": 1.5}
@@ -362,6 +362,13 @@ def should_send_alert(user):
     return False
 
 # ============================================================================
+# VERCEL INITIALIZATION HOOK
+# ============================================================================
+# This ensures tables are automatically generated on Supabase when Vercel boots up the serverless context
+with app.app_context():
+    db.create_all()
+
+# ============================================================================
 # ROUTES
 # ============================================================================
 @app.route('/')
@@ -382,7 +389,6 @@ def authorize():
         resp = requests.get('https://api.github.com/user', headers={'Authorization': f'token {token["access_token"]}'})
         user_info = resp.json()
         
-        # Encrypt the token before saving
         encrypted_token = encrypt_token(token['access_token'])
         
         user = User.query.filter_by(github_id=user_info['id']).first()
@@ -418,13 +424,13 @@ def logout():
 def dashboard():
     return render_template('dashboard.html', user=g.user)
 
+# Anti-AdBlock Neutral endpoint name
 @app.route('/api/update-data', methods=['POST'])
 @login_required
 def track_prs():
     user = g.user
     start_time = time.time()
     try:
-        # Decrypt token specifically to make the API requests
         raw_token = decrypt_token(user.access_token)
         client = GitHubAPIClient(raw_token)
         
@@ -496,8 +502,10 @@ def track_prs():
                 old_value=str(old_points), new_value=str(total_points)
             )
             db.session.add(alert)
-            if should_send_alert(user):
-                threading.Thread(target=send_email_alert, args=(user, alert)).start()
+            
+            # Executed synchronously to avoid SQLite/Postgres threading transaction context errors on serverless
+            if should_send_alert(user): 
+                send_email_alert(user, alert)
                 user.last_alert_sent = datetime.utcnow()
         
         user.total_points = total_points
@@ -622,15 +630,10 @@ def init_db():
     db.create_all()
     print('Database initialized!')
 
-@app.cli.command()
-def send_pending_alerts():
-    users = User.query.filter_by(enable_alerts=True).all()
-    for user in users:
-        pending_alerts = Alert.query.filter_by(user_id=user.id, email_sent=False).all()
-        for alert in pending_alerts:
-            if should_send_alert(user): send_email_alert(user, alert)
-
 if __name__ == '__main__':
-    with app.app_context():
-        db.create_all()
-    app.run(debug=os.getenv('FLASK_ENV') == 'development', host=os.getenv('HOST', '0.0.0.0'), port=int(os.getenv('PORT', 5000)) , use_reloader = False)
+    app.run(
+        debug=os.getenv('FLASK_ENV') == 'development', 
+        host=os.getenv('HOST', '0.0.0.0'), 
+        port=int(os.getenv('PORT', 5000)),
+        use_reloader=False
+    )
