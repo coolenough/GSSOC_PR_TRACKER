@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}PR Validator - GSSoC Tracker{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-8">
+    <h1 class="text-4xl font-bold gradient-text mb-8">🔍 PR Validator</h1>
+    
+    <div class="glass rounded-xl p-8 mb-8">
+        <p class="text-gray-300 mb-6">Validate any PR before contributing. Check if it meets GSSoC criteria and calculate potential points.</p>
+        
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-semibold mb-2">PR URL</label>
+                <input type="text" id="prUrl" placeholder="https://github.com/owner/repo/pull/123" 
+                    class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:border-orange-500 focus:outline-none">
+                <p class="text-xs text-gray-500 mt-1">Paste a GitHub PR URL</p>
+            </div>
+            
+            <button id="validateBtn" class="w-full bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700 text-white font-bold py-3 rounded-lg transition">
+                <i class="fas fa-check-circle"></i> Validate PR
+            </button>
+        </div>
+    </div>
+    
+    <!-- Results -->
+    <div id="results" class="hidden space-y-4">
+        <!-- Status Banner -->
+        <div id="statusBanner" class="rounded-xl p-6"></div>
+        
+        <!-- PR Details -->
+        <div class="glass rounded-xl p-6">
+            <h2 class="text-xl font-bold mb-4">📝 PR Details</h2>
+            <div class="space-y-3">
+                <div>
+                    <p class="text-gray-400 text-sm">Title</p>
+                    <p class="font-semibold" id="prTitle">-</p>
+                </div>
+                <div>
+                    <p class="text-gray-400 text-sm">Repository</p>
+                    <p class="font-semibold" id="prRepo">-</p>
+                </div>
+                <div>
+                    <p class="text-gray-400 text-sm">Author</p>
+                    <p class="font-semibold" id="prAuthor">-</p>
+                </div>
+                <div>
+                    <p class="text-gray-400 text-sm">URL</p>
+                    <a id="prLink" href="#" target="_blank" class="text-orange-400 hover:underline">View on GitHub</a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Validation Checks -->
+        <div class="glass rounded-xl p-6">
+            <h2 class="text-xl font-bold mb-4">✓ Validation Checks</h2>
+            <div id="checksContainer" class="space-y-2"></div>
+        </div>
+        
+        <!-- Labels -->
+        <div class="glass rounded-xl p-6">
+            <h2 class="text-xl font-bold mb-4">🏷️ Labels</h2>
+            <div id="labelsContainer" class="flex flex-wrap gap-2"></div>
+        </div>
+        
+        <!-- Points Calculation -->
+        <div class="glass rounded-xl p-6">
+            <h2 class="text-xl font-bold mb-4">🌟 Points Breakdown</h2>
+            <div id="pointsBreakdown" class="space-y-2"></div>
+            <div class="mt-6 p-4 bg-gradient-to-r from-orange-600/20 to-red-600/20 border border-orange-500 rounded-lg">
+                <p class="text-gray-400 text-sm">Total Points</p>
+                <p class="text-4xl font-bold" id="totalPointsCalc">-</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Loading -->
+    <div id="loading" class="hidden text-center">
+        <i class="fas fa-spinner spinner text-4xl mb-4"></i>
+        <p class="text-gray-400">Validating PR...</p>
+    </div>
+</div>
+
+<script>
+    const validateBtn = document.getElementById('validateBtn');
+    const prUrl = document.getElementById('prUrl');
+    const results = document.getElementById('results');
+    const loading = document.getElementById('loading');
+    
+    validateBtn.addEventListener('click', async () => {
+        const url = prUrl.value.trim();
+        
+        if (!url) {
+            alert('Please paste a PR URL');
+            return;
+        }
+        
+        results.classList.add('hidden');
+        loading.classList.remove('hidden');
+        validateBtn.disabled = true;
+        validateBtn.innerHTML = '<i class="fas fa-spinner spinner"></i> Validating...';
+        
+        try {
+            const response = await fetch('/api/validate-pr', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url })
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                displayResults(data);
+            } else {
+                alert('Error: ' + data.error);
+            }
+        } catch (error) {
+            alert('Validation failed: ' + error);
+        } finally {
+            loading.classList.add('hidden');
+            validateBtn.disabled = false;
+            validateBtn.innerHTML = '<i class="fas fa-check-circle"></i> Validate PR';
+        }
+    });
+    
+    function displayResults(data) {
+        // Status banner
+        const statusBanner = document.getElementById('statusBanner');
+        if (data.valid) {
+            statusBanner.innerHTML = `
+                <div class="bg-green-900/20 border-l-4 border-green-500 flex items-center gap-4">
+                    <i class="fas fa-check-circle text-4xl text-green-400"></i>
+                    <div>
+                        <p class="font-bold text-green-300 text-lg">${data.reason}</p>
+                        <p class="text-green-400">This PR counts toward your GSSoC score!</p>
+                    </div>
+                </div>
+            `;
+        } else {
+            statusBanner.innerHTML = `
+                <div class="bg-red-900/20 border-l-4 border-red-500 flex items-center gap-4">
+                    <i class="fas fa-times-circle text-4xl text-red-400"></i>
+                    <div>
+                        <p class="font-bold text-red-300 text-lg">${data.reason}</p>
+                        <p class="text-red-400">Check the validation errors below</p>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // PR Details
+        document.getElementById('prTitle').textContent = data.title;
+        document.getElementById('prRepo').textContent = data.repo;
+        document.getElementById('prAuthor').textContent = data.author;
+        document.getElementById('prLink').href = data.url;
+        
+        // Checks
+        const checksHTML = Object.entries(data.checks).map(([check, passed]) => {
+            const labels = {
+                'merged': 'PR is Merged',
+                'has_gssoc_approved': 'Has gssoc:approved Label',
+                'no_blocking_labels': 'No Blocking Labels',
+                'created_after_may': 'Created After May 1, 2026'
+            };
+            
+            return `
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-${passed ? 'check-circle text-green-400' : 'times-circle text-red-400'}"></i>
+                    <span>${labels[check] || check}</span>
+                </div>
+            `;
+        }).join('');
+        
+        document.getElementById('checksContainer').innerHTML = checksHTML;
+        
+        // Labels
+        const labelsHTML = data.labels.map(label => `
+            <span class="bg-purple-500/20 text-purple-300 px-3 py-1 rounded-full text-sm">${label}</span>
+        `).join('');
+        
+        document.getElementById('labelsContainer').innerHTML = labelsHTML || '<p class="text-gray-500">No labels</p>';
+        
+        // Points breakdown
+        let pointsHTML = '<div class="space-y-2">';
+        if (data.label_info) {
+            pointsHTML += `
+                <div class="flex justify-between">
+                    <span>Base Score</span>
+                    <span class="font-bold">50 pts</span>
+                </div>
+                ${data.label_info.difficulty ? `
+                    <div class="flex justify-between">
+                        <span>Difficulty (${data.label_info.difficulty})</span>
+                        <span class="font-bold">×${data.label_info.difficulty === 'beginner' ? '20' : data.label_info.difficulty === 'intermediate' ? '35' : data.label_info.difficulty === 'advanced' ? '55' : '80'}</span>
+                    </div>
+                ` : ''}
+                ${data.label_info.quality ? `
+                    <div class="flex justify-between">
+                        <span>Quality (${data.label_info.quality})</span>
+                        <span class="font-bold">×${data.label_info.quality === 'clean' ? '1.2' : '1.5'}</span>
+                    </div>
+                ` : ''}
+                ${data.label_info.types && data.label_info.types.length > 0 ? `
+                    <div class="flex justify-between">
+                        <span>Type Bonuses</span>
+                        <span class="font-bold">+${data.label_info.types.map(t => t === 'security' ? '20' : '10').reduce((a,b) => parseInt(a) + parseInt(b), 0)} pts</span>
+                    </div>
+                ` : ''}
+            `;
+        }
+        pointsHTML += '</div>';
+        
+        document.getElementById('pointsBreakdown').innerHTML = pointsHTML;
+        document.getElementById('totalPointsCalc').textContent = data.points + ' pts';
+        
+        results.classList.remove('hidden');
+    }
+</script>
+{% endblock %}

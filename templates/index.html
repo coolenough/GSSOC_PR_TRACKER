@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}GSSoC PR Tracker - Login{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center px-4">
+    <div class="max-w-4xl w-full">
+        <div class="grid md:grid-cols-2 gap-12 items-center">
+            <!-- Left Side - Features -->
+            <div class="space-y-8">
+                <div>
+                    <h1 class="text-5xl font-bold mb-4 gradient-text">GSSoC PR Tracker</h1>
+                    <p class="text-xl text-gray-300">Track your contributions, predict your rank, and unlock achievements!</p>
+                </div>
+                
+                <div class="space-y-4">
+                    <div class="flex gap-4 items-start">
+                        <i class="fas fa-check-circle text-green-400 mt-1"></i>
+                        <div>
+                            <h3 class="font-semibold">GitHub OAuth Login</h3>
+                            <p class="text-gray-400 text-sm">Secure authentication with GitHub</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-4 items-start">
+                        <i class="fas fa-chart-line text-blue-400 mt-1"></i>
+                        <div>
+                            <h3 class="font-semibold">Real-Time Tracking</h3>
+                            <p class="text-gray-400 text-sm">Sync all your merged PRs automatically</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-4 items-start">
+                        <i class="fas fa-trophy text-yellow-400 mt-1"></i>
+                        <div>
+                            <h3 class="font-semibold">Rank Prediction</h3>
+                            <p class="text-gray-400 text-sm">See your estimated position</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-4 items-start">
+                        <i class="fas fa-bell text-orange-400 mt-1"></i>
+                        <div>
+                            <h3 class="font-semibold">Email Alerts</h3>
+                            <p class="text-gray-400 text-sm">Get notified on score changes</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-4 items-start">
+                        <i class="fas fa-check text-purple-400 mt-1"></i>
+                        <div>
+                            <h3 class="font-semibold">PR Validator</h3>
+                            <p class="text-gray-400 text-sm">Validate any PR before submission</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Side - Login -->
+            <div class="glass rounded-2xl p-8 card-hover">
+                <div class="text-center mb-8">
+                    <i class="fas fa-github text-6xl text-gray-400 mb-4"></i>
+                    <h2 class="text-3xl font-bold">Get Started</h2>
+                    <p class="text-gray-400 mt-2">Login with your GitHub account</p>
+                </div>
+                
+                <a href="/login" class="w-full bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700 text-white font-bold py-4 px-6 rounded-lg transition flex items-center justify-center gap-3 text-lg">
+                    <i class="fab fa-github text-2xl"></i>
+                    Login with GitHub
+                </a>
+                
+                <div class="mt-8 space-y-4 text-sm text-gray-400">
+                    <p class="flex items-center gap-2">
+                        <i class="fas fa-shield-alt text-green-400"></i>
+                        Your data is secure and private
+                    </p>
+                    <p class="flex items-center gap-2">
+                        <i class="fas fa-lock text-green-400"></i>
+                        We only access public PR data
+                    </p>
+                    <p class="flex items-center gap-2">
+                        <i class="fas fa-info-circle text-green-400"></i>
+                        No personal information is stored
+                    </p>
+                </div>
+                
+                <div class="mt-8 pt-8 border-t border-gray-700 text-xs text-gray-500 text-center">
+                    <p>GSSoC 2026 | Official Tracker | Powered by Flask</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
