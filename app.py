@@ -135,7 +135,7 @@ class User(db.Model):
 class PR(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    github_pr_id = db.Column(db.Integer)
+    github_pr_id = db.Column(db.BigInteger)
     title = db.Column(db.String(255))
     url = db.Column(db.String(255))
     repo_name = db.Column(db.String(255))
