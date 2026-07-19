@@ -636,6 +636,28 @@ def init_db():
     db.create_all()
     print('Database initialized!')
 
+@app.errorhandler(404)
+def not_found(e):
+    try:
+        return render_template('404.html'), 404
+    except:
+        return "404 - Page Not Found", 404
+
+@app.errorhandler(500)
+def server_error(e):
+    try:
+        db.session.rollback()
+    except:
+        pass
+    
+    # Try to render 500.html, but default to text if it's missing
+    try:
+        if request.path.startswith('/api/'):
+             return jsonify({'success': False, 'error': 'Server error'}), 500
+        return render_template('500.html'), 500
+    except:
+        return "500 - Internal Server Error", 500
+
 if __name__ == '__main__':
     app.run(
         debug=os.getenv('FLASK_ENV') == 'development', 
