@@ -38,6 +38,12 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=timedelta(days=30)
 )
 
+# Add this right below app.config['SQLALCHEMY_DATABASE_URI'] = ...
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+    'pool_pre_ping': True,
+    'pool_recycle': 300,
+}
+
 db = SQLAlchemy(app)
 
 # NOTE: Local filesystem session engine removed so cookies are stored client-side securely.
