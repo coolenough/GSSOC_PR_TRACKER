@@ -542,38 +542,65 @@ def track_prs():
 def validate_pr():
     try:
         pr_url = request.json.get('url', '').strip()
-        if not pr_url: return jsonify({'error': 'PR URL required'}), 400
+        if not pr_url: 
+            return jsonify({'error': 'PR URL is empty'}), 400
         
-        try:
-            parts = pr_url.replace('https://', '').replace('http://', '').split('/')
-            if 'github.com' in parts[0]: parts = parts[1:]
-            owner, repo, pr_number = parts[1], parts[2], parts[4]
-        except: return jsonify({'error': 'Invalid PR URL format. Use: https://github.com/owner/repo/pull/number'}), 400
+        # Robust URL Parsing
+        # Supports: https://github.com/owner/repo/pull/123 or github.com/owner/repo/pull/123
+        clean_url = pr_url.replace('https://', '').replace('http://', '').replace('github.com/', '')
+        parts = clean_url.strip('/').split('/')
+        
+        if len(parts) < 4 or parts[2] != 'pull':
+            return jsonify({'error': 'Invalid URL. Format: github.com/owner/repo/pull/number'}), 400
+            
+        owner, repo, pr_number = parts[0], parts[1], parts[3]
         
         client = GitHubAPIClient()
         pr_data, success = client.get_pr_details(owner, repo, pr_number)
-        if not success: return jsonify({'error': 'PR not found or API error'}), 404
         
+        if not success: 
+            return jsonify({'error': f'Could not fetch PR. {pr_data.get("error", "Check URL")}'}), 404
+        
+        # Safely handle missing labels or fields
         labels = [l['name'] for l in pr_data.get('labels', [])]
+        created_at_str = pr_data.get('created_at')
+        
+        # Safely determine date
+        is_after_may = False
+        if created_at_str:
+            try:
+                # GitHub date format is YYYY-MM-DDTHH:MM:SSZ
+                created_dt = datetime.fromisoformat(created_at_str.replace('Z', '+00:00'))
+                is_after_may = created_dt >= datetime(2026, 5, 1, tzinfo=created_dt.tzinfo)
+            except:
+                is_after_may = False
+
         checks = {
             'merged': pr_data.get('merged', False),
             'has_gssoc_approved': 'gssoc:approved' in [l.lower() for l in labels],
             'no_blocking_labels': not any(bl in [l.lower() for l in labels] for bl in BLOCKING_LABELS),
-            'created_after_may': datetime.fromisoformat(pr_data['created_at'].replace('Z', '+00:00')) >= datetime(2026, 5, 1) if pr_data.get('created_at') else False
+            'created_after_may': is_after_may
         }
         
         is_valid = all(checks.values())
-        if is_valid: score, _, label_info = calculate_pr_score(labels)
-        else: score, label_info = 0, None
+        score, _, label_info = calculate_pr_score(labels) if is_valid else (0, False, None)
         
         return jsonify({
-            'valid': is_valid, 'checks': checks, 'title': pr_data.get('title', 'N/A'),
-            'url': pr_data.get('html_url', pr_url), 'repo': f"{owner}/{repo}", 'labels': labels,
-            'points': score if is_valid else 0, 'label_info': label_info,
+            'valid': is_valid, 
+            'checks': checks, 
+            'title': pr_data.get('title', 'N/A'),
+            'url': pr_data.get('html_url', pr_url), 
+            'repo': f"{owner}/{repo}", 
+            'labels': labels,
+            'points': score, 
+            'label_info': label_info,
             'reason': '✅ PR is valid!' if is_valid else '❌ PR does not meet criteria',
-            'merged_at': pr_data.get('merged_at', 'N/A'), 'author': pr_data.get('user', {}).get('login', 'Unknown')
+            'merged_at': pr_data.get('merged_at', 'N/A'), 
+            'author': pr_data.get('user', {}).get('login', 'Unknown')
         })
-    except Exception as e: return jsonify({'error': f'Validation error: {str(e)}'}), 500
+    except Exception as e: 
+        print(f"DEBUG VALIDATE ERROR: {str(e)}") # This will show up in Vercel logs
+        return jsonify({'error': f'Validation error: {str(e)}'}), 500
 
 @app.route('/api/user-data')
 @login_required
